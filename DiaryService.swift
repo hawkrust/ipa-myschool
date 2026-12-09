@@ -24,7 +24,7 @@ struct LiveDiaryService: DiaryService {
     var token: String
     var baseURL = URL(string: "https://REPLACE-WITH-API-HOST")!
 
-    private func get<T: Decodable>(_ path: String, as: T.Type) async throws -> T {
+    private func get<T: Decodable>(_ path: String, _ type: T.Type) async throws -> T {
         var req = URLRequest(url: baseURL.appending(path: path))
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         let (data, resp) = try await URLSession.shared.data(for: req)
