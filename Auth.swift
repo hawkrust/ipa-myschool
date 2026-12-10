@@ -114,9 +114,11 @@ final class WebLogin: NSObject, ASWebAuthenticationPresentationContextProviding 
     private var session: ASWebAuthenticationSession?
 
     /// 1) открывает страницу входа, 2) ловит code, 3) меняет его на токен.
-    func start(_ method: LoginMethod) async throws -> String {
+    /// log получает короткие шаги для экрана входа (значения кода и токена не выводятся).
+    func start(_ method: LoginMethod, log: @escaping (String) -> Void = { _ in }) async throws -> String {
         let state = UUID().uuidString
         guard let url = AuthConfig.loginURL(method, state: state) else { throw LoginError.badURL }
+        log("1. Открываю страницу входа (authedu.mosreg.ru)")
 
         let callback: URL = try await withCheckedThrowingContinuation { cont in
             let s = ASWebAuthenticationSession(url: url, callbackURLScheme: AuthConfig.callbackScheme) { callback, error in
@@ -131,17 +133,26 @@ final class WebLogin: NSObject, ASWebAuthenticationPresentationContextProviding 
         }
 
         let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let names = items.map(\.name).joined(separator: ", ")
+        log("2. Вернулись в приложение, параметры: " + (names.isEmpty ? "нет" : names))
         guard let code = items.first(where: { $0.name == "code" })?.value else { throw LoginError.noCode }
         guard let exchange = AuthConfig.exchangeURL(code: code, state: state) else { throw LoginError.badURL }
 
+        log("3. Меняю код на токен")
         let (data, resp) = try await URLSession.shared.data(from: exchange)
-        if let http = resp as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-            throw LoginError.exchange("HTTP \(http.statusCode)")
+        let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        log("4. Ответ сервера: HTTP \(status), \(data.count) байт")
+        if !(200..<300).contains(status) { throw LoginError.exchange("HTTP \(status)") }
+
+        if let token = try? JSONDecoder().decode(ExchangeResponse.self, from: data).token, !token.isEmpty {
+            log("5. Токен получен")
+            return token
         }
-        guard let token = try? JSONDecoder().decode(ExchangeResponse.self, from: data).token, !token.isEmpty else {
-            throw LoginError.exchange(String(String(data: data.prefix(120), encoding: .utf8) ?? ""))
+        var keys = "ответ не JSON-объект"
+        if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            keys = "поля ответа: " + obj.keys.sorted().joined(separator: ", ")
         }
-        return token
+        throw LoginError.exchange("нет поля token (\(keys))")
     }
 
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {

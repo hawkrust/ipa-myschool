@@ -8,6 +8,7 @@ struct LoginView: View {
     @State private var web = WebLogin()
     @State private var busy = false
     @State private var message: String?
+    @State private var steps: [String] = []
     @State private var showToken = false
     @State private var tokenText = ""
 
@@ -30,6 +31,13 @@ struct LoginView: View {
                     }
                     secondaryButton("Демо-режим", icon: "sparkles") { auth.signInDemo() }
 
+                    if !steps.isEmpty {
+                        VStack(alignment: .leading, spacing: 2) {
+                            ForEach(steps, id: \.self) { Text($0).font(.system(size: 11, design: .monospaced)) }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .foregroundStyle(.secondary).padding(.top, 4)
+                    }
                     if let message {
                         Text(message)
                             .font(.footnote).foregroundStyle(.secondary)
@@ -108,12 +116,13 @@ struct LoginView: View {
     private func login(_ method: LoginMethod) async {
         busy = true
         message = nil
+        steps = []
         defer { busy = false }
         do {
-            let token = try await web.start(method)
+            let token = try await web.start(method) { steps.append($0) }
             auth.signIn(token: token)
         } catch let e as ASWebAuthenticationSessionError where e.code == .canceledLogin {
-            // пользователь закрыл окно
+            message = "Окно входа закрылось, а страница не вернула в приложение. Если вы успели войти, пришлите шаги выше."
         } catch {
             message = error.localizedDescription
         }
