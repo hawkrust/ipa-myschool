@@ -1,9 +1,8 @@
-# Моя школа: SwiftUI-клиент (Liquid Glass, тёмная тема)
+# Моя школа: SwiftUI-клиент
 
-1. Xcode 26+ → New Project → iOS App (SwiftUI) → Minimum iOS 17.
-2. Удалите сгенерированные ContentView/App-файл, добавьте все .swift из этой папки.
-3. Запустите: приложение работает на демо-данных.
-4. На iOS 26 используется настоящий Liquid Glass, на iOS 17–25 стеклянный материал.
+Три дизайна (Liquid Glass, Material You 3, Nothing OS) переключаются в Настройках.
+Первый экран: вход через Госуслуги / по токену / демо-режим.
+Минимум iOS 18, Liquid Glass на iOS 26+.
 
-Подключение реальных данных: LiveDiaryService в DiaryService.swift.
-Эндпоинты и модели смотрите в OctoDiary-py / OctoDiary-kt (github.com/OctoDiary).
+Реальные данные: LiveDiaryService (DiaryService.swift).
+Вход через Госуслуги: AuthConfig в Auth.swift (адрес авторизации нужно взять из OctoDiary).

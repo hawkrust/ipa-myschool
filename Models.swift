@@ -49,3 +49,11 @@ extension Int {
         }
     }
 }
+
+extension Lesson {
+    var details: String {
+        [teacher, room.isEmpty ? "" : "каб. \(room)"]
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
+}

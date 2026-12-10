@@ -15,12 +15,13 @@ struct ScheduleView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     dayStrip
+                    if let e = store.errorMessage { ErrorBanner(text: e) }
                     ForEach(lessons) { LessonCard(lesson: $0) }
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 24)
             }
-            .background(AuroraBackground())
+            .background(AppBackground())
             .navigationTitle("Расписание")
             .task(id: selected) { lessons = await store.lessons(on: selected) }
         }
@@ -39,7 +40,7 @@ struct ScheduleView: View {
                                 .font(.title3.weight(.bold).monospacedDigit())
                         }
                         .frame(width: 54, height: 66)
-                        .glass(cornerRadius: 20, tint: isSel ? .indigo : nil)
+                        .surface(radius: 20, emphasized: isSel)
                         .opacity(isSel ? 1 : 0.75)
                     }
                     .buttonStyle(.plain)
@@ -50,8 +51,21 @@ struct ScheduleView: View {
     }
 }
 
+struct ErrorBanner: View {
+    let text: String
+    var body: some View {
+        Label(text, systemImage: "exclamationmark.triangle.fill")
+            .font(.footnote)
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .surface(radius: 18)
+    }
+}
+
 struct LessonCard: View {
+    @Environment(ThemeStore.self) private var theme
     let lesson: Lesson
+
     var body: some View {
         HStack(spacing: 14) {
             VStack(spacing: 2) {
@@ -62,11 +76,11 @@ struct LessonCard: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(lesson.subject).font(.headline)
-                Text("\(lesson.teacher) · каб. \(lesson.room)")
+                Text(lesson.details)
                     .font(.footnote).foregroundStyle(.secondary)
                 if let hw = lesson.homework {
                     Label(hw, systemImage: "pencil.line")
-                        .font(.footnote).foregroundStyle(.cyan).padding(.top, 2)
+                        .font(.footnote).foregroundStyle(theme.accent).padding(.top, 2)
                 }
             }
             Spacer(minLength: 0)
@@ -74,6 +88,6 @@ struct LessonCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glass()
+        .surface()
     }
 }

@@ -44,14 +44,10 @@ final class AuthStore {
 
     init() {
         let saved = Keychain.read(account: "token")
-        if let saved, !saved.isEmpty {
-            token = saved
-            state = .loggedIn
-        } else if UserDefaults.standard.bool(forKey: "demoMode") {
-            state = .demo
-        } else {
-            state = .loggedOut
-        }
+        let hasToken = !(saved ?? "").isEmpty
+        let demo = UserDefaults.standard.bool(forKey: "demoMode")
+        self.token = hasToken ? saved : nil
+        self.state = hasToken ? .loggedIn : (demo ? .demo : .loggedOut)
     }
 
     func signInDemo() {

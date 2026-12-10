@@ -7,11 +7,22 @@ final class DiaryStore {
     var homework: [HomeworkItem] = []
     var errorMessage: String?
 
-    private let service: DiaryService
+    private(set) var service: DiaryService
     init(service: DiaryService) { self.service = service }
 
+    func configure(for auth: AuthStore) {
+        switch auth.state {
+        case .loggedIn: service = LiveDiaryService(token: auth.token ?? "")
+        case .demo: service = MockDiaryService()
+        case .loggedOut: break
+        }
+        errorMessage = nil
+        subjects = []
+        homework = []
+    }
+
     func lessons(on date: Date) async -> [Lesson] {
-        do { return try await service.lessons(on: date) }
+        do { errorMessage = nil; return try await service.lessons(on: date) }
         catch { errorMessage = error.localizedDescription; return [] }
     }
 

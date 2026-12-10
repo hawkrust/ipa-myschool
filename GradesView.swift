@@ -10,17 +10,18 @@ struct GradesView: View {
                     VStack(spacing: 4) {
                         Text("Средний балл").font(.subheadline).foregroundStyle(.secondary)
                         Text(store.overallAverage.formatted(.number.precision(.fractionLength(2))))
-                            .font(.system(size: 56, weight: .bold, design: .rounded))
+                            .font(.system(size: 56, weight: .bold))
                             .contentTransition(.numericText())
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 24)
-                    .glass(cornerRadius: 32, tint: .indigo)
+                    .surface(radius: 32, emphasized: true)
 
+                    if let e = store.errorMessage { ErrorBanner(text: e) }
                     ForEach(store.subjects) { SubjectRow(subject: $0) }
                 }
                 .padding(.horizontal).padding(.bottom, 24)
             }
-            .background(AuroraBackground())
+            .background(AppBackground())
             .navigationTitle("Оценки")
             .task { await store.reload() }
             .refreshable { await store.reload() }
@@ -51,6 +52,6 @@ struct SubjectRow: View {
             }
         }
         .padding(16)
-        .glass()
+        .surface()
     }
 }
